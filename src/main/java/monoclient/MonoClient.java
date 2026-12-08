@@ -1,11 +1,17 @@
+
 package monoclient;
+
+import monoclient.modules.TargetFinder;
 
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.entity.LivingEntity;
+import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
+
+import net.minecraft.client.option.KeyBinding;
+import net.minecraft.client.util.InputUtil;
 import net.minecraft.text.Text;
-import monoclient.modules.TargetFinder;
+
+import org.lwjgl.glfw.GLFW;
 
 public class MonoClient implements ClientModInitializer {
 
@@ -14,31 +20,53 @@ public class MonoClient implements ClientModInitializer {
 
     private final TargetFinder targetFinder = new TargetFinder();
 
+    private boolean enabled = false;
+    private KeyBinding toggleKey;
+
     @Override
     public void onInitializeClient() {
-        System.out.println("MonoClient Ice Blue Edition loaded!");
+
+        toggleKey = KeyBindingHelper.registerKeyBinding(
+            new KeyBinding(
+                "key.monoclient.toggle",
+                InputUtil.Type.KEYSYM,
+                GLFW.GLFW_KEY_R,
+                "category.monoclient"
+            )
+        );
 
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
-            if (client.player == null || client.world == null) return;
 
-            if (client.getServer() == null) return;
+            while (toggleKey.wasPressed()) {
+                enabled = !enabled;
+
+                if (client.player != null) {
+                    client.player.sendMessage(
+                        Text.literal("§bMonoClient §f| " +
+                            (enabled ? "§aON" : "§cOFF")),
+                        true
+                    );
+                }
+            }
+
+            if (!enabled || client.player == null ||
+                client.world == null || client.getServer() == null) {
+                return;
+            }
 
             targetFinder.update();
 
-            LivingEntity target = targetFinder.getTarget();
-
-            if (target != null) {
-                String distance = String.format(
-                    java.util.Locale.ROOT,
-                    "%.1f",
-                    targetFinder.getDistance()
-                );
-
+            if (targetFinder.getTarget() != null) {
                 client.player.sendMessage(
                     Text.literal(
-                        "§bMonoClient §f| §b" +
-                        target.getName().getString() +
-                        " §f| §b" + distance + "m"
+                        "§bTarget: §f" +
+                        targetFinder.getTarget().getName().getString() +
+                        " §b| §f" +
+                        String.format(
+                            java.util.Locale.ROOT,
+                            "%.1f",
+                            targetFinder.getDistance()
+                        ) + "m"
                     ),
                     true
                 );
