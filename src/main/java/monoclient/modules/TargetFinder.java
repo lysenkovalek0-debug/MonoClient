@@ -1,4 +1,3 @@
-
 package monoclient.modules;
 
 import net.minecraft.client.MinecraftClient;
@@ -12,7 +11,8 @@ public class TargetFinder {
     public void update() {
         MinecraftClient mc = MinecraftClient.getInstance();
 
-        if (mc.world == null || mc.player == null) {
+        if (mc.world == null || mc.player == null ||
+            mc.getServer() == null) {
             target = null;
             return;
         }
@@ -23,7 +23,8 @@ public class TargetFinder {
             entity ->
                 entity != mc.player &&
                 entity.isAlive() &&
-                !(entity instanceof PlayerEntity)
+                !(entity instanceof PlayerEntity) &&
+                mc.player.canSee(entity)
         ).stream()
          .min((a, b) -> Double.compare(
              mc.player.squaredDistanceTo(a),
